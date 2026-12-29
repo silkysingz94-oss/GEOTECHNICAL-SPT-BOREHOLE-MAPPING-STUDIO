@@ -1,0 +1,1107 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SILKYSINGZ GEOAI | Geotechnical SPT & Borehole Mapping Studio</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+<style>
+:root{
+  --red:#CE1126;
+  --blue:#0C1C8C;
+  --green:#3A7728;
+  --ink:#182333;
+  --muted:#718096;
+  --line:#dce3eb;
+  --panel:#ffffff;
+  --bg:#eef2f6;
+  --accent:#1769aa;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Arial,Helvetica,sans-serif;
+  color:var(--ink);
+  background:var(--bg);
+}
+header{
+  min-height:65px;
+  padding:12px 18px;
+  color:white;
+  background:linear-gradient(110deg,#101c38,#173b67);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  flex-wrap:wrap;
+}
+.brand{font-weight:800;letter-spacing:1px;font-size:17px}
+.brand small{display:block;font-size:10px;font-weight:500;letter-spacing:2px;margin-top:4px}
+.header-actions{display:flex;gap:7px;flex-wrap:wrap}
+button,.file-button{
+  border:0;
+  border-radius:5px;
+  padding:9px 12px;
+  cursor:pointer;
+  font-weight:700;
+  font-size:12px;
+}
+.primary{background:var(--blue);color:white}
+.success{background:#21834b;color:white}
+.danger{background:#b52b3a;color:white}
+.light{background:#edf2f7;color:#24364a}
+.dark{background:#24364a;color:white}
+input,select,textarea{
+  width:100%;
+  border:1px solid #ccd5df;
+  border-radius:5px;
+  padding:9px;
+  background:#fff;
+  color:#182333;
+  font:inherit;
+  font-size:12px;
+}
+textarea{resize:vertical;min-height:55px}
+label{
+  display:block;
+  font-size:11px;
+  font-weight:700;
+  margin:10px 0 5px;
+  color:#46566a;
+}
+.workspace{
+  display:grid;
+  grid-template-columns:310px minmax(350px,1fr) 320px;
+  gap:9px;
+  height:calc(100vh - 65px);
+  padding:9px;
+}
+.panel{
+  background:white;
+  border:1px solid var(--line);
+  border-radius:7px;
+  overflow:auto;
+  min-height:0;
+}
+.panel-title{
+  padding:12px 13px;
+  font-size:12px;
+  font-weight:800;
+  text-transform:uppercase;
+  letter-spacing:.7px;
+  border-bottom:1px solid var(--line);
+  background:#f8fafc;
+  position:sticky;
+  top:0;
+  z-index:5;
+}
+.section{padding:12px;border-bottom:1px solid #edf0f4}
+.section h3{font-size:12px;margin:0 0 8px;color:#24466a}
+.row{display:flex;gap:7px}
+.row>*{flex:1;min-width:0}
+.btnrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.btnrow button{flex:1}
+#map{height:100%;width:100%;min-height:300px}
+.map-panel{position:relative;overflow:hidden}
+.map-tools{
+  position:absolute;top:10px;left:55px;z-index:500;
+  display:flex;gap:5px;flex-wrap:wrap;
+  max-width:calc(100% - 70px);
+}
+.map-tools button{box-shadow:0 1px 5px #0003}
+.map-hint{
+  position:absolute;bottom:12px;left:50%;transform:translateX(-50%);
+  z-index:500;background:#fff;padding:8px 12px;border-radius:5px;
+  box-shadow:0 2px 9px #0003;font-size:11px;white-space:nowrap;
+}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
+.kpi{padding:10px;background:#f3f6fa;border:1px solid #e2e8f0;border-radius:5px}
+.kpi strong{display:block;font-size:19px;color:#173b67}
+.kpi span{font-size:10px;color:#64748b}
+.borehole-item{
+  padding:9px;margin-bottom:6px;border:1px solid var(--line);
+  border-radius:5px;cursor:pointer;font-size:11px;
+}
+.borehole-item.active{border:2px solid var(--blue);background:#f2f5ff}
+.borehole-item strong{font-size:12px}
+.status{font-size:10px;color:#64748b;margin-top:4px}
+.note{font-size:10px;color:#6b7787;line-height:1.5;margin-top:6px}
+.readonly{background:#f1f4f8}
+table{border-collapse:collapse;width:100%;font-size:11px}
+th,td{border:1px solid #dce3eb;padding:6px;text-align:left}
+th{background:#eef3f8}
+.log-box{overflow:auto}
+.log-box svg{width:100%;min-width:270px;height:auto}
+footer{
+  padding:8px 12px;text-align:center;font-size:10px;
+  color:#718096;background:#fff;border-top:1px solid var(--line)
+}
+@media(max-width:1050px){
+ .workspace{grid-template-columns:280px 1fr;height:auto;min-height:calc(100vh - 65px)}
+ .right-panel{grid-column:1 / -1;max-height:600px}
+ .map-panel{height:600px}
+}
+@media(max-width:650px){
+ .workspace{display:flex;flex-direction:column}
+ .panel{max-height:none}
+ .map-panel{height:480px;order:-1}
+}
+</style>
+</head>
+
+<body>
+<header>
+  <div class="brand">
+    SILKYSINGZ GEOAI
+    <small>GEOTECHNICAL SPT & BOREHOLE MAPPING STUDIO</small>
+  </div>
+  <div class="header-actions">
+    <button class="light" onclick="newProject()">New project</button>
+    <button class="light" onclick="exportJSON()">Export JSON</button>
+    <button class="light" onclick="exportExcel()">Export Excel</button>
+    <button class="success" onclick="exportCSV()">Export CSV</button>
+  </div>
+</header>
+
+<div class="workspace">
+
+<!-- LEFT PANEL -->
+<aside class="panel">
+  <div class="panel-title">Project & borehole controls</div>
+
+  <div class="section">
+    <h3>Project information</h3>
+    <label>Project name</label>
+    <input id="projectName" value="Geotechnical Investigation Project">
+    <label>Project location</label>
+    <input id="projectLocation" value="The Gambia">
+    <label>Project reference</label>
+    <input id="projectRef" value="GEO-001">
+    <div class="btnrow">
+      <button class="primary" onclick="saveProject()">Save project</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <h3>Borehole management</h3>
+    <label>Borehole ID</label>
+    <input id="bhId" placeholder="BH-001">
+    <label>Borehole description</label>
+    <input id="bhDescription" placeholder="Investigation point description">
+
+    <div class="row">
+      <div>
+        <label>Latitude</label>
+        <input id="latitude" type="number" step="any" placeholder="Auto-filled">
+      </div>
+      <div>
+        <label>Longitude</label>
+        <input id="longitude" type="number" step="any" placeholder="Auto-filled">
+      </div>
+    </div>
+
+    <div class="note">
+      Click the map to capture coordinates automatically. Drag an existing borehole marker to update its coordinates.
+    </div>
+
+    <div class="row">
+      <div>
+        <label>Ground elevation (m)</label>
+        <input id="elevation" type="number" step="0.01" placeholder="SRTM estimate">
+      </div>
+      <div>
+        <label>Drilling depth (m)</label>
+        <input id="depth" type="number" min="0" step="0.1" placeholder="Enter measured depth">
+      </div>
+    </div>
+    <div class="status" id="elevationStatus">Elevation source: not queried</div>
+
+    <label>Investigation date</label>
+    <input id="date" type="date">
+
+    <label>Drilling method</label>
+    <select id="method">
+      <option>Standard Penetration Test (SPT)</option>
+      <option>Rotary drilling</option>
+      <option>Auger drilling</option>
+      <option>Trial pit</option>
+      <option>Other</option>
+    </select>
+
+    <label>Groundwater level (m)</label>
+    <input id="groundwater" type="number" step="0.1">
+
+    <label>General remarks</label>
+    <textarea id="remarks" placeholder="Enter borehole observations"></textarea>
+
+    <div class="btnrow">
+      <button class="primary" onclick="saveBorehole()">Save borehole</button>
+      <button class="light" onclick="clearForm()">Clear</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <h3>Search for a location</h3>
+    <input id="searchLocation" placeholder="Search town, village or address">
+    <div class="btnrow">
+      <button class="primary" onclick="searchPlace()">Search map</button>
+      <button class="light" onclick="locateUser()">My location</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <h3>Import borehole data</h3>
+    <label>CSV / Excel / JSON</label>
+    <input type="file" id="importFile" accept=".csv,.xlsx,.xls,.json">
+    <div class="btnrow">
+      <button class="primary" onclick="importFile()">Import data</button>
+    </div>
+    <div class="note">
+      Expected fields include ID, latitude, longitude, elevation, depth, groundwater and remarks.
+    </div>
+  </div>
+</aside>
+
+<!-- MAP PANEL -->
+<main class="panel map-panel">
+  <div id="map"></div>
+  <div class="map-tools">
+    <button class="dark" onclick="setLayer('osm')">Street</button>
+    <button class="dark" onclick="setLayer('satellite')">Satellite</button>
+    <button class="dark" onclick="setLayer('terrain')">Terrain</button>
+    <button class="dark" onclick="zoomToGambia()">The Gambia</button>
+  </div>
+  <div class="map-hint">Click map to capture borehole coordinates</div>
+</main>
+
+<!-- RIGHT PANEL -->
+<aside class="panel right-panel">
+  <div class="panel-title">Borehole analytics & SPT log</div>
+
+  <div class="section">
+    <div class="kpis">
+      <div class="kpi"><strong id="totalBH">0</strong><span>BOREHOLES</span></div>
+      <div class="kpi"><strong id="totalSPT">0</strong><span>SPT RECORDS</span></div>
+      <div class="kpi"><strong id="maxDepth">0 m</strong><span>MAXIMUM DEPTH</span></div>
+      <div class="kpi"><strong id="avgN">0</strong><span>AVERAGE N-VALUE</span></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h3>Registered boreholes</h3>
+    <div id="boreholeList">
+      <div class="note">No boreholes registered yet.</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h3>SPT test records</h3>
+    <label>Selected borehole</label>
+    <input id="selectedBH" class="readonly" readonly placeholder="Select a borehole">
+
+    <div class="row">
+      <div>
+        <label>Test depth (m)</label>
+        <input id="sptDepth" type="number" step="0.1">
+      </div>
+      <div>
+        <label>Blow count N</label>
+        <input id="sptN" type="number" min="0" step="1">
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label>Blows 1st 150 mm</label>
+        <input id="blow1" type="number" min="0">
+      </div>
+      <div>
+        <label>Blows 2nd 150 mm</label>
+        <input id="blow2" type="number" min="0">
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label>Blows 3rd 150 mm</label>
+        <input id="blow3" type="number" min="0">
+      </div>
+      <div>
+        <label>Sample recovery (%)</label>
+        <input id="recovery" type="number" min="0" max="100">
+      </div>
+    </div>
+    <label>Soil description</label>
+    <input id="soilDescription" placeholder="e.g. Medium dense fine sand">
+    <label>Soil classification</label>
+    <select id="soilClass">
+      <option>Sand</option>
+      <option>Silty sand</option>
+      <option>Clay</option>
+      <option>Silty clay</option>
+      <option>Gravel</option>
+      <option>Laterite</option>
+      <option>Fill</option>
+      <option>Rock</option>
+      <option>Other</option>
+    </select>
+    <div class="btnrow">
+      <button class="primary" onclick="addSPT()">Add SPT record</button>
+    </div>
+    <div id="sptTable" class="log-box" style="margin-top:10px"></div>
+  </div>
+
+  <div class="section">
+    <h3>Borehole log preview</h3>
+    <div id="logPreview" class="log-box">
+      <div class="note">Select a borehole to view its log.</div>
+    </div>
+  </div>
+</aside>
+</div>
+
+<footer>
+  Produced by Ansu Singhateh | GIS Analyst | GIS / Cartography Unit | Gambia Bureau of Statistics
+  <br>SILKYSINGZ GEOAI • Research and educational use
+</footer>
+
+<script>
+/* =====================================================
+   PROJECT DATA
+===================================================== */
+
+let boreholes = [];
+let selectedId = null;
+let markerById = {};
+let activeLayer = null;
+let elevationRequest = 0;
+
+const $ = id => document.getElementById(id);
+
+const map = L.map('map').setView([13.45, -15.5], 8);
+
+const layers = {
+  osm: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+    maxZoom:19, attribution:'© OpenStreetMap'
+  }),
+  satellite: L.tileLayer(
+    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    {maxZoom:19, attribution:'© Esri'}
+  ),
+  terrain: L.tileLayer(
+    'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
+    {maxZoom:17, attribution:'© OpenTopoMap'}
+  )
+};
+
+setLayer('osm');
+
+function setLayer(name){
+  if(activeLayer) map.removeLayer(activeLayer);
+  activeLayer = layers[name];
+  activeLayer.addTo(map);
+}
+
+function zoomToGambia(){
+  map.fitBounds([[13.0,-16.9],[13.9,-13.7]]);
+}
+
+/* =====================================================
+   MAP COORDINATE CAPTURE
+===================================================== */
+
+map.on('click', async function(e){
+  const lat = e.latlng.lat;
+  const lng = e.latlng.lng;
+
+  $('latitude').value = lat.toFixed(7);
+  $('longitude').value = lng.toFixed(7);
+
+  $('elevationStatus').textContent = 'Elevation source: requesting SRTM estimate...';
+
+  await getElevation(lat,lng);
+});
+
+/* =====================================================
+   ELEVATION ESTIMATION
+   Open-Meteo elevation endpoint provides terrain
+   elevation. This is not borehole drilling depth.
+===================================================== */
+
+async function getElevation(lat,lng){
+  const requestId = ++elevationRequest;
+
+  try{
+    const url =
+      `https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lng}`;
+
+    const response = await fetch(url);
+
+    if(!response.ok) throw new Error('Elevation service unavailable');
+
+    const data = await response.json();
+
+    if(requestId !== elevationRequest) return;
+
+    if(data.elevation && data.elevation.length){
+      $('elevation').value = Number(data.elevation[0]).toFixed(2);
+      $('elevationStatus').textContent =
+        'Elevation source: Open-Meteo terrain elevation estimate. Verify against survey data.';
+    }else{
+      $('elevationStatus').textContent =
+        'Elevation estimate unavailable. Enter surveyed elevation manually.';
+    }
+  }catch(error){
+    if(requestId === elevationRequest){
+      $('elevationStatus').textContent =
+        'Elevation service unavailable. Enter surveyed elevation manually.';
+    }
+  }
+}
+
+/* =====================================================
+   BOREHOLE FUNCTIONS
+===================================================== */
+
+function clearForm(){
+  [
+    'bhId','bhDescription','latitude','longitude','elevation',
+    'depth','date','groundwater','remarks'
+  ].forEach(id => $(id).value='');
+
+  $('elevationStatus').textContent = 'Elevation source: not queried';
+  selectedId = null;
+  $('selectedBH').value = '';
+  renderAll();
+}
+
+function getFormData(){
+  return {
+    id:$('bhId').value.trim(),
+    description:$('bhDescription').value.trim(),
+    lat:Number($('latitude').value),
+    lng:Number($('longitude').value),
+    elevation:$('elevation').value === '' ? null : Number($('elevation').value),
+    depth:$('depth').value === '' ? null : Number($('depth').value),
+    date:$('date').value,
+    method:$('method').value,
+    groundwater:$('groundwater').value === '' ? null : Number($('groundwater').value),
+    remarks:$('remarks').value,
+    spt:[]
+  };
+}
+
+function saveBorehole(){
+  const data = getFormData();
+
+  if(!data.id){
+    alert('Enter a borehole ID.');
+    return;
+  }
+  if(!Number.isFinite(data.lat) || !Number.isFinite(data.lng)){
+    alert('Select a location on the map to capture coordinates.');
+    return;
+  }
+  if(data.lat < -90 || data.lat > 90 || data.lng < -180 || data.lng > 180){
+    alert('Invalid coordinates.');
+    return;
+  }
+  if(data.depth !== null && data.depth < 0){
+    alert('Drilling depth cannot be negative.');
+    return;
+  }
+
+  const existing = boreholes.find(b => b.id === data.id);
+
+  if(existing){
+    data.spt = existing.spt || [];
+    const index = boreholes.findIndex(b => b.id === data.id);
+    boreholes[index] = data;
+  }else{
+    boreholes.push(data);
+  }
+
+  selectedId = data.id;
+  addOrUpdateMarker(data);
+  renderAll();
+  alert('Borehole saved successfully.');
+}
+
+function addOrUpdateMarker(b){
+  if(markerById[b.id]){
+    markerById[b.id].setLatLng([b.lat,b.lng]);
+    return;
+  }
+
+  const marker = L.marker([b.lat,b.lng],{draggable:true}).addTo(map);
+
+  marker.bindTooltip(b.id,{permanent:true,direction:'top'});
+
+  marker.on('click',()=>{
+    selectBorehole(b.id);
+  });
+
+  marker.on('dragend',async()=>{
+    const pos = marker.getLatLng();
+    b.lat = pos.lat;
+    b.lng = pos.lng;
+
+    if(selectedId === b.id){
+      $('latitude').value = pos.lat.toFixed(7);
+      $('longitude').value = pos.lng.toFixed(7);
+      $('elevationStatus').textContent = 'Elevation source: updating estimate...';
+      await getElevation(pos.lat,pos.lng);
+      if(selectedId === b.id){
+        b.elevation = $('elevation').value === '' ? null : Number($('elevation').value);
+      }
+    }
+
+    renderAll();
+  });
+
+  markerById[b.id] = marker;
+}
+
+function selectBorehole(id){
+  const b = boreholes.find(x=>x.id===id);
+  if(!b) return;
+
+  selectedId = id;
+
+  $('bhId').value = b.id;
+  $('bhDescription').value = b.description || '';
+  $('latitude').value = Number(b.lat).toFixed(7);
+  $('longitude').value = Number(b.lng).toFixed(7);
+  $('elevation').value = b.elevation ?? '';
+  $('depth').value = b.depth ?? '';
+  $('date').value = b.date || '';
+  $('method').value = b.method || 'Standard Penetration Test (SPT)';
+  $('groundwater').value = b.groundwater ?? '';
+  $('remarks').value = b.remarks || '';
+  $('selectedBH').value = b.id;
+
+  $('elevationStatus').textContent =
+    b.elevation == null ? 'Elevation source: not available' :
+    'Elevation: stored terrain estimate or surveyed value.';
+
+  map.setView([b.lat,b.lng],Math.max(map.getZoom(),14));
+
+  renderAll();
+}
+
+/* =====================================================
+   SPT DATA
+===================================================== */
+
+function addSPT(){
+  const b = boreholes.find(x=>x.id===selectedId);
+  if(!b){
+    alert('Select or save a borehole first.');
+    return;
+  }
+
+  const d = Number($('sptDepth').value);
+  const nInput = $('sptN').value;
+  const n = nInput === '' ? null : Number(nInput);
+
+  if(!Number.isFinite(d) || d < 0){
+    alert('Enter a valid SPT test depth.');
+    return;
+  }
+
+  if(n === null){
+    const a = Number($('blow2').value);
+    const c = Number($('blow3').value);
+
+    if($('blow2').value === '' || $('blow3').value === ''){
+      alert('Enter the SPT N-value or the second and third blow counts.');
+      return;
+    }
+
+    b.spt.push({
+      depth:d,
+      n:a+c,
+      blow1:Number($('blow1').value || 0),
+      blow2:a,
+      blow3:c,
+      recovery:Number($('recovery').value || 0),
+      description:$('soilDescription').value,
+      soilClass:$('soilClass').value
+    });
+  }else{
+    b.spt.push({
+      depth:d,
+      n:n,
+      blow1:Number($('blow1').value || 0),
+      blow2:Number($('blow2').value || 0),
+      blow3:Number($('blow3').value || 0),
+      recovery:Number($('recovery').value || 0),
+      description:$('soilDescription').value,
+      soilClass:$('soilClass').value
+    });
+  }
+
+  b.spt.sort((a,b)=>a.depth-b.depth);
+  renderAll();
+
+  $('sptDepth').value='';
+  $('sptN').value='';
+  $('blow1').value='';
+  $('blow2').value='';
+  $('blow3').value='';
+  $('recovery').value='';
+  $('soilDescription').value='';
+}
+
+function deleteSPT(index){
+  const b = boreholes.find(x=>x.id===selectedId);
+  if(!b) return;
+  b.spt.splice(index,1);
+  renderAll();
+}
+
+/* =====================================================
+   RENDERING
+===================================================== */
+
+function renderAll(){
+  renderList();
+  renderKPIs();
+  renderSPT();
+  renderLog();
+}
+
+function renderList(){
+  const container = $('boreholeList');
+
+  if(!boreholes.length){
+    container.innerHTML='<div class="note">No boreholes registered yet.</div>';
+    return;
+  }
+
+  container.innerHTML='';
+
+  boreholes.forEach(b=>{
+    const item=document.createElement('div');
+    item.className='borehole-item'+(b.id===selectedId?' active':'');
+    item.innerHTML=`
+      <strong>${escapeHTML(b.id)}</strong>
+      <div>${Number(b.lat).toFixed(5)}, ${Number(b.lng).toFixed(5)}</div>
+      <div class="status">Depth: ${b.depth ?? 'Not entered'} m | SPT records: ${(b.spt||[]).length}</div>
+      <div class="btnrow">
+        <button class="primary">Open</button>
+        <button class="danger">Delete</button>
+      </div>`;
+
+    item.querySelector('.primary').onclick=(e)=>{
+      e.stopPropagation();
+      selectBorehole(b.id);
+    };
+
+    item.querySelector('.danger').onclick=(e)=>{
+      e.stopPropagation();
+      deleteBorehole(b.id);
+    };
+
+    item.onclick=()=>selectBorehole(b.id);
+    container.appendChild(item);
+  });
+}
+
+function renderKPIs(){
+  const totalSPT=boreholes.reduce((s,b)=>s+(b.spt||[]).length,0);
+  const values=boreholes.flatMap(b=>(b.spt||[]).map(x=>x.n))
+    .filter(Number.isFinite);
+
+  const depths=boreholes.map(b=>b.depth).filter(Number.isFinite);
+  const avg=values.length ? values.reduce((a,b)=>a+b,0)/values.length : 0;
+
+  $('totalBH').textContent=boreholes.length;
+  $('totalSPT').textContent=totalSPT;
+  $('maxDepth').textContent=(depths.length?Math.max(...depths):0)+' m';
+  $('avgN').textContent=avg.toFixed(1);
+}
+
+function renderSPT(){
+  const b=boreholes.find(x=>x.id===selectedId);
+  if(!b || !b.spt.length){
+    $('sptTable').innerHTML='<div class="note">No SPT records for this borehole.</div>';
+    return;
+  }
+
+  $('sptTable').innerHTML=`
+    <table>
+      <thead><tr>
+        <th>Depth</th><th>N</th><th>Soil</th><th></th>
+      </tr></thead>
+      <tbody>
+      ${b.spt.map((s,i)=>`
+        <tr>
+          <td>${s.depth}</td>
+          <td>${s.n}</td>
+          <td>${escapeHTML(s.soilClass)}</td>
+          <td><button class="danger" onclick="deleteSPT(${i})">×</button></td>
+        </tr>`).join('')}
+      </tbody>
+    </table>`;
+}
+
+function renderLog(){
+  const b=boreholes.find(x=>x.id===selectedId);
+  if(!b){
+    $('logPreview').innerHTML='<div class="note">Select a borehole to view its log.</div>';
+    return;
+  }
+
+  const maxDepth=Math.max(
+    Number(b.depth)||0,
+    ...(b.spt||[]).map(s=>s.depth),
+    1
+  );
+
+  const width=340;
+  const top=38;
+  const scale=250/maxDepth;
+
+  let svg=`
+  <svg viewBox="0 0 340 330" xmlns="http://www.w3.org/2000/svg">
+    <text x="10" y="17" font-size="12" font-weight="bold">${escapeHTML(b.id)}</text>
+    <text x="10" y="30" font-size="8">Depth (m) | SPT N-values</text>
+    <rect x="65" y="${top}" width="90" height="250" fill="#f3f6fa" stroke="#66788a"/>
+    <line x1="180" y1="${top}" x2="180" y2="288" stroke="#66788a"/>
+  `;
+
+  for(let d=0;d<=maxDepth;d+=Math.max(1,Math.ceil(maxDepth/10))){
+    const y=top+d*scale;
+    if(y>288) continue;
+    svg+=`
+      <line x1="60" y1="${y}" x2="185" y2="${y}" stroke="#d4dce5" stroke-dasharray="2 3"/>
+      <text x="35" y="${y+3}" font-size="9">${d}</text>`;
+  }
+
+  (b.spt||[]).forEach(s=>{
+    const y=top+s.depth*scale;
+    if(y>288) return;
+    const soilColors={
+      Sand:'#e8c36c','Silty sand':'#c6aa72',Clay:'#b77d62',
+      'Silty clay':'#a8897d',Gravel:'#8c9298',
+      Laterite:'#bb6946',Fill:'#b5a38b',Rock:'#747c85',Other:'#b4b4b4'
+    };
+    const color=soilColors[s.soilClass]||'#bbb';
+    svg+=`
+      <rect x="66" y="${y-5}" width="88" height="10" fill="${color}" opacity=".85"/>
+      <circle cx="${190+Math.min(s.n,50)*2}" cy="${y}" r="3" fill="#1769aa"/>
+      <text x="300" y="${y+3}" font-size="9">${s.n}</text>`;
+  });
+
+  svg+=`
+    <text x="65" y="305" font-size="9">Soil profile</text>
+    <text x="180" y="305" font-size="9">SPT N-value</text>
+    <text x="10" y="322" font-size="8">Ground elevation: ${b.elevation ?? 'Not available'} m</text>
+    </svg>`;
+
+  $('logPreview').innerHTML=svg;
+}
+
+function escapeHTML(value){
+  return String(value ?? '').replace(/[&<>"']/g,c=>({
+    '&':'&amp;','<':'&lt;','>':'&gt;',
+    '"':'&quot;',"'":'&#39;'
+  })[c]);
+}
+
+/* =====================================================
+   DELETE / SEARCH / LOCATION
+===================================================== */
+
+function deleteBorehole(id){
+  if(!confirm('Delete borehole '+id+'?')) return;
+
+  boreholes=boreholes.filter(b=>b.id!==id);
+
+  if(markerById[id]){
+    map.removeLayer(markerById[id]);
+    delete markerById[id];
+  }
+
+  if(selectedId===id){
+    selectedId=null;
+    clearForm();
+  }
+
+  renderAll();
+}
+
+async function searchPlace(){
+  const q=$('searchLocation').value.trim();
+  if(!q) return;
+
+  try{
+    const url='https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(q);
+    const res=await fetch(url);
+    const data=await res.json();
+
+    if(!data.length){
+      alert('Location not found.');
+      return;
+    }
+
+    const lat=Number(data[0].lat);
+    const lng=Number(data[0].lon);
+
+    map.setView([lat,lng],15);
+    $('latitude').value=lat.toFixed(7);
+    $('longitude').value=lng.toFixed(7);
+    await getElevation(lat,lng);
+  }catch(e){
+    alert('Location search failed. Check your internet connection.');
+  }
+}
+
+function locateUser(){
+  if(!navigator.geolocation){
+    alert('Geolocation is not supported by this browser.');
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(async position=>{
+    const lat=position.coords.latitude;
+    const lng=position.coords.longitude;
+
+    map.setView([lat,lng],16);
+    $('latitude').value=lat.toFixed(7);
+    $('longitude').value=lng.toFixed(7);
+
+    await getElevation(lat,lng);
+  },()=>{
+    alert('Could not access your location.');
+  });
+}
+
+/* =====================================================
+   PROJECT SAVE
+===================================================== */
+
+function saveProject(){
+  const project={
+    name:$('projectName').value,
+    location:$('projectLocation').value,
+    reference:$('projectRef').value,
+    boreholes
+  };
+
+  localStorage.setItem('silkysingz_geo_project',JSON.stringify(project));
+  alert('Project saved in this browser.');
+}
+
+function loadProject(){
+  const raw=localStorage.getItem('silkysingz_geo_project');
+  if(!raw) return;
+
+  try{
+    const p=JSON.parse(raw);
+    $('projectName').value=p.name||'';
+    $('projectLocation').value=p.location||'';
+    $('projectRef').value=p.reference||'';
+    boreholes=Array.isArray(p.boreholes)?p.boreholes:[];
+    boreholes.forEach(addOrUpdateMarker);
+    renderAll();
+  }catch(e){
+    console.warn('Saved project could not be loaded',e);
+  }
+}
+
+function newProject(){
+  if(!confirm('Start a new project? Export your current work first if needed.')) return;
+  boreholes=[];
+  Object.values(markerById).forEach(m=>map.removeLayer(m));
+  markerById={};
+  selectedId=null;
+  clearForm();
+  localStorage.removeItem('silkysingz_geo_project');
+  renderAll();
+}
+
+/* =====================================================
+   EXPORT
+===================================================== */
+
+function downloadFile(filename,content,type){
+  const blob=new Blob([content],{type});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  a.download=filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function exportJSON(){
+  const data={
+    project:{
+      name:$('projectName').value,
+      location:$('projectLocation').value,
+      reference:$('projectRef').value
+    },
+    boreholes
+  };
+  downloadFile('geotechnical_boreholes.json',JSON.stringify(data,null,2),'application/json');
+}
+
+function exportCSV(){
+  const rows=[[
+    'Borehole ID','Description','Latitude','Longitude',
+    'Ground Elevation (m)','Drilling Depth (m)','Date',
+    'Method','Groundwater (m)','Remarks','SPT Count'
+  ]];
+
+  boreholes.forEach(b=>{
+    rows.push([
+      b.id,b.description,b.lat,b.lng,b.elevation,b.depth,
+      b.date,b.method,b.groundwater,b.remarks,(b.spt||[]).length
+    ]);
+  });
+
+  const csv=rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');
+  downloadFile('geotechnical_boreholes.csv',csv,'text/csv');
+}
+
+function exportExcel(){
+  if(typeof XLSX==='undefined'){
+    alert('Excel library unavailable.');
+    return;
+  }
+
+  const bhRows=boreholes.map(b=>({
+    ID:b.id,Description:b.description,Latitude:b.lat,Longitude:b.lng,
+    Elevation_m:b.elevation,Drilling_Depth_m:b.depth,
+    Date:b.date,Method:b.method,Groundwater_m:b.groundwater,
+    Remarks:b.remarks
+  }));
+
+  const sptRows=boreholes.flatMap(b=>(b.spt||[]).map(s=>({
+    Borehole_ID:b.id,Depth_m:s.depth,N_Value:s.n,
+    Blow_1:s.blow1,Blow_2:s.blow2,Blow_3:s.blow3,
+    Recovery_Percent:s.recovery,Soil_Description:s.description,
+    Soil_Classification:s.soilClass
+  })));
+
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(bhRows),'Boreholes');
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(sptRows),'SPT Records');
+  XLSX.writeFile(wb,'geotechnical_borehole_data.xlsx');
+}
+
+/* =====================================================
+   IMPORT
+===================================================== */
+
+async function importFile(){
+  const file=$('importFile').files[0];
+  if(!file){
+    alert('Choose a file first.');
+    return;
+  }
+
+  try{
+    const ext=file.name.split('.').pop().toLowerCase();
+    let rows=[];
+
+    if(ext==='json'){
+      const data=JSON.parse(await file.text());
+      rows=data.boreholes||data;
+    }else if(ext==='csv'){
+      const text=await file.text();
+      const lines=text.trim().split(/\r?\n/);
+      const headers=parseCSVLine(lines.shift()).map(x=>x.trim().toLowerCase());
+      rows=lines.map(line=>{
+        const vals=parseCSVLine(line);
+        const obj={};
+        headers.forEach((h,i)=>obj[h]=vals[i]??'');
+        return obj;
+      });
+    }else if(ext==='xlsx'||ext==='xls'){
+      const buf=await file.arrayBuffer();
+      const wb=XLSX.read(buf,{type:'array'});
+      rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+    }
+
+    let count=0;
+
+    rows.forEach(r=>{
+      const keys=Object.keys(r);
+      const get=(names)=>{
+        const key=keys.find(k=>names.includes(k.toLowerCase().replace(/[\s_-]/g,'')));
+        return key ? r[key] : '';
+      };
+
+      const id=get(['id','boreholeid','bhid']);
+      const lat=Number(get(['latitude','lat']));
+      const lng=Number(get(['longitude','lon','lng']));
+
+      if(!id || !Number.isFinite(lat) || !Number.isFinite(lng)) return;
+
+      const b={
+        id:String(id),
+        description:get(['description','boreholedescription'])||'',
+        lat,lng,
+        elevation:toNullableNumber(get(['elevation','elevationm','groundelevationm'])),
+        depth:toNullableNumber(get(['depth','drillingdepth','drillingdepthm'])),
+        date:get(['date','investigationdate'])||'',
+        method:get(['method','drillingmethod'])||'Imported',
+        groundwater:toNullableNumber(get(['groundwater','groundwaterlevel'])),
+        remarks:get(['remarks','comments'])||'',
+        spt:[]
+      };
+
+      const existing=boreholes.findIndex(x=>x.id===b.id);
+      if(existing>=0) boreholes[existing]=b;
+      else boreholes.push(b);
+
+      addOrUpdateMarker(b);
+      count++;
+    });
+
+    renderAll();
+    alert(count+' borehole records imported.');
+  }catch(e){
+    console.error(e);
+    alert('Import failed. Check the file structure.');
+  }
+}
+
+function toNullableNumber(v){
+  if(v===null||v===undefined||v==='') return null;
+  const n=Number(v);
+  return Number.isFinite(n)?n:null;
+}
+
+function parseCSVLine(line){
+  const result=[];
+  let current='',inside=false;
+  for(let i=0;i<line.length;i++){
+    const c=line[i];
+    if(c==='"'){
+      if(inside&&line[i+1]==='"'){current+='"';i++;}
+      else inside=!inside;
+    }else if(c===','&&!inside){
+      result.push(current);current='';
+    }else current+=c;
+  }
+  result.push(current);
+  return result;
+}
+
+/* =====================================================
+   STARTUP
+===================================================== */
+
+loadProject();
+renderAll();
+zoomToGambia();
+</script>
+</body>
+</html>
